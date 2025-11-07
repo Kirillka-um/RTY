@@ -1,0 +1,748 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Starlink Launch Simulator</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Arial', sans-serif;
+        }
+
+        body {
+            background: linear-gradient(135deg, #0b0b2d, #1a1a4a);
+            color: white;
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            display: grid;
+            grid-template-columns: 300px 1fr;
+            gap: 20px;
+        }
+
+        .panel {
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 15px;
+            padding: 20px;
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+        }
+
+        .status-panel {
+            grid-column: 1;
+        }
+
+        .main-content {
+            grid-column: 2;
+            display: grid;
+            grid-template-rows: auto 1fr;
+            gap: 20px;
+        }
+
+        .action-panel {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 15px;
+        }
+
+        .tab-content {
+            display: none;
+        }
+
+        .tab-content.active {
+            display: block;
+        }
+
+        h1, h2, h3 {
+            color: #00ffea;
+            margin-bottom: 15px;
+            text-shadow: 0 0 10px rgba(0, 255, 234, 0.5);
+        }
+
+        .stat {
+            display: flex;
+            justify-content: space-between;
+            margin: 10px 0;
+            padding: 8px;
+            background: rgba(0, 0, 0, 0.3);
+            border-radius: 8px;
+        }
+
+        .stat-value {
+            color: #00ff88;
+            font-weight: bold;
+        }
+
+        .btn {
+            background: linear-gradient(45deg, #0066ff, #00ccff);
+            color: white;
+            border: none;
+            padding: 12px 20px;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 14px;
+            font-weight: bold;
+            transition: all 0.3s ease;
+            margin: 5px 0;
+        }
+
+        .btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(0, 204, 255, 0.4);
+        }
+
+        .btn:disabled {
+            background: #666;
+            cursor: not-allowed;
+            transform: none;
+            box-shadow: none;
+        }
+
+        .btn-danger {
+            background: linear-gradient(45deg, #ff3366, #ff0066);
+        }
+
+        .btn-success {
+            background: linear-gradient(45deg, #00cc66, #00ff88);
+        }
+
+        .item-card {
+            background: rgba(255, 255, 255, 0.15);
+            border-radius: 10px;
+            padding: 15px;
+            margin: 10px 0;
+            border: 1px solid rgba(255, 255, 255, 0.1);
+        }
+
+        .item-card h4 {
+            color: #ffcc00;
+            margin-bottom: 8px;
+        }
+
+        .item-stats {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 5px;
+            font-size: 12px;
+        }
+
+        .launch-sequence {
+            text-align: center;
+            padding: 20px;
+            background: rgba(0, 0, 0, 0.5);
+            border-radius: 10px;
+            margin: 10px 0;
+        }
+
+        .countdown {
+            font-size: 24px;
+            color: #ff4444;
+            margin: 10px 0;
+        }
+
+        .rocket-animation {
+            font-size: 48px;
+            margin: 20px 0;
+            transition: all 2s ease;
+        }
+
+        .success {
+            color: #00ff88;
+        }
+
+        .failure {
+            color: #ff4444;
+        }
+
+        .history-item {
+            padding: 8px;
+            margin: 5px 0;
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 5px;
+            font-size: 12px;
+        }
+
+        .tabs {
+            display: flex;
+            margin-bottom: 15px;
+            border-bottom: 2px solid rgba(255, 255, 255, 0.2);
+        }
+
+        .tab {
+            padding: 10px 20px;
+            cursor: pointer;
+            border-bottom: 3px solid transparent;
+        }
+
+        .tab.active {
+            border-bottom: 3px solid #00ffea;
+            color: #00ffea;
+        }
+
+        .satellite-counter {
+            text-align: center;
+            font-size: 18px;
+            margin: 10px 0;
+            color: #ffcc00;
+        }
+
+        .progress-bar {
+            width: 100%;
+            height: 20px;
+            background: rgba(0, 0, 0, 0.3);
+            border-radius: 10px;
+            margin: 10px 0;
+            overflow: hidden;
+        }
+
+        .progress-fill {
+            height: 100%;
+            background: linear-gradient(90deg, #00ff88, #00ccff);
+            border-radius: 10px;
+            transition: width 0.5s ease;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <!-- Левая панель статуса -->
+        <div class="panel status-panel">
+            <h1>🌌 Starlink Simulator</h1>
+            
+            <div class="stat">
+                <span>Баланс:</span>
+                <span class="stat-value" id="balance">$1,000,000</span>
+            </div>
+            <div class="stat">
+                <span>Спутники на орбите:</span>
+                <span class="stat-value" id="satellites">0</span>
+            </div>
+            <div class="stat">
+                <span>Репутация:</span>
+                <span class="stat-value" id="reputation">100%</span>
+            </div>
+            
+            <div class="progress-bar">
+                <div class="progress-fill" id="reputation-bar" style="width: 100%;"></div>
+            </div>
+
+            <div class="satellite-counter">
+                🛰️ <span id="satellite-count">0</span>/<span id="satellite-target">12,000</span>
+            </div>
+            <div class="progress-bar">
+                <div class="progress-fill" id="constellation-progress" style="width: 0%;"></div>
+            </div>
+
+            <h3>Мои активы</h3>
+            <div id="owned-rockets">
+                <div class="item-card">
+                    <h4>🛸 Falcon 9</h4>
+                    <div class="item-stats">
+                        <span>Вместимость: 60</span>
+                        <span>Надежность: 90%</span>
+                    </div>
+                </div>
+            </div>
+
+            <h3>Космодромы</h3>
+            <div id="owned-cosmodromes">
+                <div class="item-card">
+                    <h4>🏁 Байконур</h4>
+                    <div class="item-stats">
+                        <span>Бонус: +0%</span>
+                        <span>Стоимость: $100K</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Основной контент -->
+        <div class="main-content">
+            <!-- Панель действий -->
+            <div class="panel action-panel">
+                <button class="btn" onclick="showTab('launch')">🚀 Запуск</button>
+                <button class="btn" onclick="showTab('market')">🛒 Магазин</button>
+                <button class="btn" onclick="showTab('research')">🔬 Исследования</button>
+            </div>
+
+            <!-- Контент вкладок -->
+            <div class="panel">
+                <!-- Вкладка запуска -->
+                <div id="launch-tab" class="tab-content active">
+                    <h2>Запуск ракеты</h2>
+                    
+                    <div class="item-card">
+                        <h4>Выбор космодрома</h4>
+                        <select id="cosmodrome-select" class="btn" style="width: 100%; margin: 10px 0;">
+                            <option value="0">Байконур (+0%) - $100,000</option>
+                        </select>
+                    </div>
+
+                    <div class="item-card">
+                        <h4>Выбор ракеты</h4>
+                        <select id="rocket-select" class="btn" style="width: 100%; margin: 10px 0;">
+                            <option value="0">Falcon 9 (60 спутников, 90%) - $200,000</option>
+                        </select>
+                    </div>
+
+                    <div class="stat">
+                        <span>Общая стоимость:</span>
+                        <span class="stat-value" id="total-cost">$300,000</span>
+                    </div>
+                    <div class="stat">
+                        <span>Шанс успеха:</span>
+                        <span class="stat-value" id="success-chance">90%</span>
+                    </div>
+
+                    <button class="btn btn-success" onclick="startLaunch()" style="width: 100%;">
+                        ЗАПУСК РАКЕТЫ
+                    </button>
+
+                    <div id="launch-sequence" class="launch-sequence" style="display: none;">
+                        <div class="countdown" id="countdown">3...</div>
+                        <div class="rocket-animation" id="rocket-animation">🚀</div>
+                        <div id="launch-result"></div>
+                    </div>
+                </div>
+
+                <!-- Вкладка магазина -->
+                <div id="market-tab" class="tab-content">
+                    <h2>Магазин ракет</h2>
+                    
+                    <div class="item-card">
+                        <h4>Falcon 1</h4>
+                        <div class="item-stats">
+                            <span>Вместимость: 10 спутников</span>
+                            <span>Надежность: 70%</span>
+                            <span>Стоимость: $500,000</span>
+                            <span>Топливо: $50,000</span>
+                        </div>
+                        <button class="btn" onclick="buyRocket(0)">Купить</button>
+                    </div>
+
+                    <div class="item-card">
+                        <h4>Falcon 9</h4>
+                        <div class="item-stats">
+                            <span>Вместимость: 60 спутников</span>
+                            <span>Надежность: 90%</span>
+                            <span>Стоимость: $1,000,000</span>
+                            <span>Топливо: $200,000</span>
+                        </div>
+                        <button class="btn" onclick="buyRocket(1)">Купить</button>
+                    </div>
+
+                    <div class="item-card">
+                        <h4>Starship</h4>
+                        <div class="item-stats">
+                            <span>Вместимость: 400 спутников</span>
+                            <span>Надежность: 60%</span>
+                            <span>Стоимость: $5,000,000</span>
+                            <span>Топливо: $800,000</span>
+                        </div>
+                        <button class="btn" onclick="buyRocket(2)">Купить</button>
+                    </div>
+
+                    <h2>Космодромы</h2>
+                    
+                    <div class="item-card">
+                        <h4>Мыс Канаверал</h4>
+                        <div class="item-stats">
+                            <span>Бонус надежности: +5%</span>
+                            <span>Стоимость запуска: $200,000</span>
+                            <span>Цена покупки: $2,000,000</span>
+                        </div>
+                        <button class="btn" onclick="buyCosmodrome(1)">Купить</button>
+                    </div>
+
+                    <div class="item-card">
+                        <h4>КЦ Кеннеди</h4>
+                        <div class="item-stats">
+                            <span>Бонус надежности: +10%</span>
+                            <span>Стоимость запуска: $250,000</span>
+                            <span>Цена покупки: $2,500,000</span>
+                        </div>
+                        <button class="btn" onclick="buyCosmodrome(3)">Купить</button>
+                    </div>
+                </div>
+
+                <!-- Вкладка исследований -->
+                <div id="research-tab" class="tab-content">
+                    <h2>Исследования и улучшения</h2>
+                    
+                    <div class="item-card">
+                        <h4>🔄 Повышение надежности</h4>
+                        <p>Увеличивает шанс успешного запуска на 5% для всех ракет</p>
+                        <div class="stat">
+                            <span>Стоимость:</span>
+                            <span class="stat-value">$500,000</span>
+                        </div>
+                        <button class="btn" onclick="researchReliability()">Исследовать</button>
+                    </div>
+
+                    <div class="item-card">
+                        <h4>⚡ Эффективные двигатели</h4>
+                        <p>Уменьшает стоимость топлива на 20%</p>
+                        <div class="stat">
+                            <span>Стоимость:</span>
+                            <span class="stat-value">$750,000</span>
+                        </div>
+                        <button class="btn" onclick="researchEfficiency()">Исследовать</button>
+                    </div>
+
+                    <div class="item-card">
+                        <h4>🛰️ Улучшенные спутники</h4>
+                        <p>Увеличивает доход с каждого спутника на 25%</p>
+                        <div class="stat">
+                            <span>Стоимость:</span>
+                            <span class="stat-value">$1,000,000</span>
+                        </div>
+                        <button class="btn" onclick="researchSatellites()">Исследовать</button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- История запусков -->
+            <div class="panel">
+                <h2>История запусков</h2>
+                <div id="launch-history">
+                    <div class="history-item">Добро пожаловать в Starlink Simulator!</div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Игровые данные
+        const gameState = {
+            balance: 1000000,
+            satellites: 0,
+            reputation: 100,
+            targetSatellites: 12000,
+            ownedRockets: [1], // Индексы купленных ракет
+            ownedCosmodromes: [0], // Индексы купленных космодромов
+            launchHistory: [],
+            research: {
+                reliability: false,
+                efficiency: false,
+                satellites: false
+            }
+        };
+
+        const rockets = [
+            { name: "Falcon 1", cost: 500000, capacity: 10, reliability: 0.7, fuelCost: 50000 },
+            { name: "Falcon 9", cost: 1000000, capacity: 60, reliability: 0.9, fuelCost: 200000 },
+            { name: "Starship", cost: 5000000, capacity: 400, reliability: 0.6, fuelCost: 800000 }
+        ];
+
+        const cosmodromes = [
+            { name: "Байконур", cost: 0, launchCost: 100000, reliabilityBoost: 0.0 },
+            { name: "Мыс Канаверал", cost: 2000000, launchCost: 200000, reliabilityBoost: 0.05 },
+            { name: "Ванденберг", cost: 1800000, launchCost: 180000, reliabilityBoost: 0.03 },
+            { name: "КЦ Кеннеди", cost: 2500000, launchCost: 250000, reliabilityBoost: 0.1 }
+        ];
+
+        // Обновление интерфейса
+        function updateUI() {
+            // Обновление основных показателей
+            document.getElementById('balance').textContent = `$${gameState.balance.toLocaleString()}`;
+            document.getElementById('satellites').textContent = gameState.satellites.toLocaleString();
+            document.getElementById('reputation').textContent = `${gameState.reputation}%`;
+            document.getElementById('reputation-bar').style.width = `${gameState.reputation}%`;
+            
+            // Прогресс созвездия
+            const progress = (gameState.satellites / gameState.targetSatellites) * 100;
+            document.getElementById('satellite-count').textContent = gameState.satellites.toLocaleString();
+            document.getElementById('constellation-progress').style.width = `${progress}%`;
+
+            // Обновление списка ракет и космодромов
+            updateAssets();
+            updateMarket();
+            updateLaunchOptions();
+        }
+
+        function updateAssets() {
+            const rocketsDiv = document.getElementById('owned-rockets');
+            const cosmodromesDiv = document.getElementById('owned-cosmodromes');
+            
+            rocketsDiv.innerHTML = '';
+            cosmodromesDiv.innerHTML = '';
+
+            gameState.ownedRockets.forEach(index => {
+                const rocket = rockets[index];
+                const card = document.createElement('div');
+                card.className = 'item-card';
+                card.innerHTML = `
+                    <h4>🛸 ${rocket.name}</h4>
+                    <div class="item-stats">
+                        <span>Вместимость: ${rocket.capacity}</span>
+                        <span>Надежность: ${Math.round(rocket.reliability * 100)}%</span>
+                    </div>
+                `;
+                rocketsDiv.appendChild(card);
+            });
+
+            gameState.ownedCosmodromes.forEach(index => {
+                const cosmo = cosmodromes[index];
+                const card = document.createElement('div');
+                card.className = 'item-card';
+                card.innerHTML = `
+                    <h4>🏁 ${cosmo.name}</h4>
+                    <div class="item-stats">
+                        <span>Бонус: +${Math.round(cosmo.reliabilityBoost * 100)}%</span>
+                        <span>Стоимость: $${cosmo.launchCost.toLocaleString()}</span>
+                    </div>
+                `;
+                cosmodromesDiv.appendChild(card);
+            });
+        }
+
+        function updateMarket() {
+            // Можно добавить динамическое обновление магазина
+        }
+
+        function updateLaunchOptions() {
+            const rocketSelect = document.getElementById('rocket-select');
+            const cosmoSelect = document.getElementById('cosmodrome-select');
+            
+            rocketSelect.innerHTML = '';
+            cosmoSelect.innerHTML = '';
+
+            gameState.ownedRockets.forEach(index => {
+                const rocket = rockets[index];
+                const option = document.createElement('option');
+                option.value = index;
+                option.textContent = `${rocket.name} (${rocket.capacity} спутников, ${Math.round(rocket.reliability * 100)}%) - $${rocket.fuelCost.toLocaleString()}`;
+                rocketSelect.appendChild(option);
+            });
+
+            gameState.ownedCosmodromes.forEach(index => {
+                const cosmo = cosmodromes[index];
+                const option = document.createElement('option');
+                option.value = index;
+                option.textContent = `${cosmo.name} (+${Math.round(cosmo.reliabilityBoost * 100)}%) - $${cosmo.launchCost.toLocaleString()}`;
+                cosmoSelect.appendChild(option);
+            });
+
+            updateLaunchCost();
+        }
+
+        function updateLaunchCost() {
+            const rocketIndex = parseInt(document.getElementById('rocket-select').value);
+            const cosmoIndex = parseInt(document.getElementById('cosmodrome-select').value);
+            
+            if (isNaN(rocketIndex) || isNaN(cosmoIndex)) return;
+
+            const rocket = rockets[rocketIndex];
+            const cosmo = cosmodromes[cosmoIndex];
+            
+            const totalCost = rocket.fuelCost + cosmo.launchCost;
+            let successChance = rocket.reliability + cosmo.reliabilityBoost;
+            
+            if (gameState.research.reliability) {
+                successChance += 0.05;
+            }
+            
+            document.getElementById('total-cost').textContent = `$${totalCost.toLocaleString()}`;
+            document.getElementById('success-chance').textContent = `${Math.round(successChance * 100)}%`;
+        }
+
+        // Покупка ракет и космодромов
+        function buyRocket(index) {
+            const rocket = rockets[index];
+            if (gameState.balance >= rocket.cost) {
+                gameState.balance -= rocket.cost;
+                gameState.ownedRockets.push(index);
+                addToHistory(`Куплена ракета ${rocket.name}`);
+                updateUI();
+            } else {
+                alert('Недостаточно средств!');
+            }
+        }
+
+        function buyCosmodrome(index) {
+            const cosmo = cosmodromes[index];
+            if (gameState.balance >= cosmo.cost) {
+                gameState.balance -= cosmo.cost;
+                gameState.ownedCosmodromes.push(index);
+                addToHistory(`Куплен космодром ${cosmo.name}`);
+                updateUI();
+            } else {
+                alert('Недостаточно средств!');
+            }
+        }
+
+        // Система запусков
+        function startLaunch() {
+            const rocketIndex = parseInt(document.getElementById('rocket-select').value);
+            const cosmoIndex = parseInt(document.getElementById('cosmodrome-select').value);
+            
+            const rocket = rockets[rocketIndex];
+            const cosmo = cosmodromes[cosmoIndex];
+            
+            const totalCost = rocket.fuelCost + cosmo.launchCost;
+            
+            if (gameState.balance < totalCost) {
+                alert('Недостаточно средств для запуска!');
+                return;
+            }
+
+            // Начать последовательность запуска
+            const sequence = document.getElementById('launch-sequence');
+            sequence.style.display = 'block';
+            
+            let countdown = 3;
+            const countdownElement = document.getElementById('countdown');
+            const rocketElement = document.getElementById('rocket-animation');
+            
+            const countdownInterval = setInterval(() => {
+                countdownElement.textContent = countdown + '...';
+                countdown--;
+                
+                if (countdown < 0) {
+                    clearInterval(countdownInterval);
+                    performLaunch(rocketIndex, cosmoIndex);
+                }
+            }, 1000);
+        }
+
+        function performLaunch(rocketIndex, cosmoIndex) {
+            const rocket = rockets[rocketIndex];
+            const cosmo = cosmodromes[cosmoIndex];
+            const totalCost = rocket.fuelCost + cosmo.launchCost;
+            
+            gameState.balance -= totalCost;
+            
+            let successChance = rocket.reliability + cosmo.reliabilityBoost;
+            if (gameState.research.reliability) successChance += 0.05;
+            
+            const success = Math.random() < successChance;
+            const rocketElement = document.getElementById('rocket-animation');
+            const resultElement = document.getElementById('launch-result');
+            
+            if (success) {
+                // Успешный запуск
+                rocketElement.textContent = '🚀✨';
+                rocketElement.className = 'rocket-animation success';
+                
+                const income = rocket.capacity * 50000;
+                if (gameState.research.satellites) {
+                    income *= 1.25;
+                }
+                
+                gameState.balance += income;
+                gameState.satellites += rocket.capacity;
+                gameState.reputation = Math.min(100, gameState.reputation + 1);
+                
+                resultElement.innerHTML = `
+                    <h3 class="success">✅ УСПЕШНЫЙ ЗАПУСК!</h3>
+                    <p>Выведено ${rocket.capacity} спутников на орбиту</p>
+                    <p>Заработано: $${income.toLocaleString()}</p>
+                `;
+                
+                addToHistory(`Успех: ${rocket.name} запущена с ${rocket.capacity} спутниками`);
+                
+            } else {
+                // Неудачный запуск
+                rocketElement.textContent = '💥🔥';
+                rocketElement.className = 'rocket-animation failure';
+                
+                gameState.reputation = Math.max(0, gameState.reputation - 5);
+                
+                resultElement.innerHTML = `
+                    <h3 class="failure">💥 АВАРИЯ!</h3>
+                    <p>Ракета ${rocket.name} разрушилась</p>
+                    <p>Потеряно: $${totalCost.toLocaleString()}</p>
+                `;
+                
+                addToHistory(`Провал: ${rocket.name} уничтожена при запуске`);
+                
+                // Удаляем ракету из инвентаря
+                const rocketIndexInInventory = gameState.ownedRockets.indexOf(rocketIndex);
+                if (rocketIndexInInventory > -1) {
+                    gameState.ownedRockets.splice(rocketIndexInInventory, 1);
+                }
+            }
+            
+            updateUI();
+            
+            // Авто-скрытие через 5 секунд
+            setTimeout(() => {
+                document.getElementById('launch-sequence').style.display = 'none';
+                rocketElement.className = 'rocket-animation';
+                rocketElement.textContent = '🚀';
+            }, 5000);
+        }
+
+        // Система исследований
+        function researchReliability() {
+            if (!gameState.research.reliability && gameState.balance >= 500000) {
+                gameState.balance -= 500000;
+                gameState.research.reliability = true;
+                addToHistory('Исследование: Повышение надежности ракет');
+                updateUI();
+            }
+        }
+
+        function researchEfficiency() {
+            if (!gameState.research.efficiency && gameState.balance >= 750000) {
+                gameState.balance -= 750000;
+                gameState.research.efficiency = true;
+                
+                // Применяем бонус эффективности
+                rockets.forEach(rocket => {
+                    rocket.fuelCost = Math.round(rocket.fuelCost * 0.8);
+                });
+                
+                addToHistory('Исследование: Эффективные двигатели');
+                updateUI();
+            }
+        }
+
+        function researchSatellites() {
+            if (!gameState.research.satellites && gameState.balance >= 1000000) {
+                gameState.balance -= 1000000;
+                gameState.research.satellites = true;
+                addToHistory('Исследование: Улучшенные спутники');
+                updateUI();
+            }
+        }
+
+        // Вспомогательные функции
+        function showTab(tabName) {
+            // Скрыть все вкладки
+            document.querySelectorAll('.tab-content').forEach(tab => {
+                tab.classList.remove('active');
+            });
+            
+            // Показать выбранную вкладку
+            document.getElementById(`${tabName}-tab`).classList.add('active');
+        }
+
+        function addToHistory(message) {
+            const historyDiv = document.getElementById('launch-history');
+            const historyItem = document.createElement('div');
+            historyItem.className = 'history-item';
+            historyItem.textContent = message;
+            historyDiv.insertBefore(historyItem, historyDiv.firstChild);
+            
+            // Ограничиваем историю 20 записями
+            if (historyDiv.children.length > 20) {
+                historyDiv.removeChild(historyDiv.lastChild);
+            }
+        }
+
+        // Инициализация игры
+        document.getElementById('rocket-select').addEventListener('change', updateLaunchCost);
+        document.getElementById('cosmodrome-select').addEventListener('change', updateLaunchCost);
+        
+        updateUI();
+    </script>
+</body>
+</html>
